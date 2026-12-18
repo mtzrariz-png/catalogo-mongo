@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo de Productos</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --whatsapp: #25d366;
+      --whatsapp-hover: #1ebe5d;
+      --danger: #dc2626;
+      --dark: #1f2937;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 30px; }
+    header h1 { font-size: 2rem; }
+    header p { color: var(--muted); margin-top: 4px; }
+
+    .btn { padding: 10px 18px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-whatsapp { background: var(--whatsapp); color: #fff; width: 100%; padding: 9px 12px; font-size: 0.9rem; }
+    .btn-whatsapp:hover { background: var(--whatsapp-hover); }
+    .btn-dark { background: var(--dark); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; width: 100%; padding: 6px 12px; font-size: 0.85rem; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); justify-content: center; align-items: center; z-index: 1000; padding: 20px; }
+    .modal-overlay.active { display: flex; }
+    .modal-card { background: var(--card); padding: 25px; border-radius: 12px; width: 100%; max-width: 380px; }
+    .error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 8px; display: none; }
+
+    .admin-panel { display: none; background: var(--card); padding: 20px; border-radius: 12px; margin-bottom: 30px; border-left: 5px solid var(--primary); }
+    .admin-panel.active { display: block; }
+    .admin-badge { display: inline-block; background: #dbeafe; color: var(--primary); font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 12px; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .form-group.full-width { grid-column: 1 / -1; }
+    label { font-size: 0.9rem; font-weight: 600; }
+    input, textarea { padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; width: 100%; }
+    textarea { resize: vertical; min-height: 70px; }
+
+    .preview-container { margin-top: 10px; display: none; }
+    .preview-container img { max-height: 150px; border-radius: 8px; border: 1px solid var(--border); object-fit: cover; }
+
+    .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+    .product-card { background: var(--card); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1); display: flex; flex-direction: column; }
+    .product-card img { width: 100%; height: 200px; object-fit: cover; background: #e5e7eb; }
+    .product-info { padding: 15px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .product-title { font-size: 1.1rem; font-weight: 700; }
+    .product-price { font-size: 1.05rem; color: var(--primary); font-weight: 700; }
+    .product-desc { font-size: 0.9rem; color: var(--muted); flex: 1; }
+    .card-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .empty-msg { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 20px; background: var(--card); border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Mi Catálogo de Productos</h1>
+        <p>Explora los productos disponibles</p>
+      </div>
+      <div>
+        <button id="openLoginBtn" class="btn btn-dark">Acceso Admin</button>
+        <button id="logoutBtn" class="btn btn-outline" style="display:none;">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <section class="admin-panel" id="adminPanel">
+      <span class="admin-badge">Modo Administrador</span>
+      <h2 style="margin-bottom:15px;font-size:1.25rem;">Agregar nuevo producto</h2>
+      <form id="productForm">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="name">Nombre del producto *</label>
+            <input type="text" id="name" required>
+          </div>
+          <div class="form-group">
+            <label for="price">Precio ($)</label>
+            <input type="number" id="price" step="0.01" min="0">
+          </div>
+          <div class="form-group">
+            <label for="image">Imagen del producto *</label>
+            <input type="file" id="image" accept="image/*" required>
+          </div>
+          <div class="form-group full-width">
+            <label for="description">Descripción</label>
+            <textarea id="description"></textarea>
+          </div>
+        </div>
+        <div class="preview-container" id="previewContainer">
+          <img id="previewImg" src="" alt="Vista previa">
+        </div>
+        <button type="submit" class="btn btn-primary" style="margin-top:10px;">Publicar producto</button>
+      </form>
+    </section>
+
+    <section class="products-grid" id="productsGrid">
+      <div class="empty-msg">Cargando catálogo...</div>
+    </section>
+  </div>
+
+  <div class="modal-overlay" id="loginModal">
+    <div class="modal-card">
+      <h2 style="margin-bottom:15px;">Iniciar sesión (Admin)</h2>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="adminUser">Usuario</label>
+          <input type="text" id="adminUser" required>
+        </div>
+        <div class="form-group">
+          <label for="adminPass">Contraseña</label>
+          <input type="password" id="adminPass" required>
+        </div>
+        <p class="error-msg" id="loginError">Usuario o contraseña incorrectos.</p>
+        <div style="display:flex;gap:10px;margin-top:15px;">
+          <button type="submit" class="btn btn-primary" style="flex:1;">Entrar</button>
+          <button type="button" id="closeLoginBtn" class="btn btn-outline">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = '522711234567';
+
+    const openLoginBtn = document.getElementById('openLoginBtn');
+    const closeLoginBtn = document.getElementById('closeLoginBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const loginModal = document.getElementById('loginModal');
+    const loginForm = document.getElementById('loginForm');
+    const loginError = document.getElementById('loginError');
+    const adminPanel = document.getElementById('adminPanel');
+
+    const productForm = document.getElementById('productForm');
+    const nameInput = document.getElementById('name');
+    const priceInput = document.getElementById('price');
+    const descInput = document.getElementById('description');
+    const imageInput = document.getElementById('image');
+    const previewContainer = document.getElementById('previewContainer');
+    const previewImg = document.getElementById('previewImg');
+    const productsGrid = document.getElementById('productsGrid');
+
+    let adminToken = sessionStorage.getItem('admin_token') || '';
+    let currentImageBase64 = '';
+    let products = [];
+
+    function isAdmin() { return Boolean(adminToken); }
+
+    function updateView() {
+      const logged = isAdmin();
+      adminPanel.classList.toggle('active', logged);
+      openLoginBtn.style.display = logged ? 'none' : 'inline-flex';
+      logoutBtn.style.display = logged ? 'inline-flex' : 'none';
+      renderProducts();
+    }
+
+    async function fetchProducts() {
+      try {
+        const res = await fetch('/api/productos');
+        products = await res.json();
+        renderProducts();
+      } catch {
+        productsGrid.innerHTML = '<div class="empty-msg">No se pudo cargar el catálogo.</div>';
+      }
+    }
+
+    openLoginBtn.addEventListener('click', () => {
+      loginError.style.display = 'none';
+      loginForm.reset();
+      loginModal.classList.add('active');
+    });
+
+    closeLoginBtn.addEventListener('click', () => loginModal.classList.remove('active'));
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = document.getElementById('adminUser').value.trim();
+      const pass = document.getElementById('adminPass').value;
+
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user, pass })
+      });
+
+      if (!res.ok) {
+        loginError.style.display = 'block';
+        return;
+      }
+
+      const data = await res.json();
+      adminToken = data.token;
+      sessionStorage.setItem('admin_token', adminToken);
+      loginModal.classList.remove('active');
+      updateView();
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      adminToken = '';
+      sessionStorage.removeItem('admin_token');
+      updateView();
+    });
+
+    imageInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) {
+        previewContainer.style.display = 'none';
+        currentImageBase64 = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        currentImageBase64 = ev.target.result;
+        previewImg.src = currentImageBase64;
+        previewContainer.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    productForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isAdmin() || !currentImageBase64) return;
+
+      const payload = {
+        name: nameInput.value.trim(),
+        price: priceInput.value ? parseFloat(priceInput.value).toFixed(2) : '',
+        description: descInput.value.trim(),
+        image: currentImageBase64
+      };
+
+      const res = await fetch('/api/productos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-token': adminToken },
+        body: JSON.stringify(payload)
+      });
+
+      if (!res.ok) {
+        alert('No se pudo publicar el producto (revisa tu sesión o el tamaño de la imagen).');
+        return;
+      }
+
+      productForm.reset();
+      currentImageBase64 = '';
+      previewContainer.style.display = 'none';
+      await fetchProducts();
+    });
+
+    async function deleteProduct(id) {
+      if (!isAdmin()) return;
+      if (!confirm('¿Seguro que quieres eliminar este producto?')) return;
+
+      const res = await fetch(`/api/productos/${id}`, {
+        method: 'DELETE',
+        headers: { 'x-admin-token': adminToken }
+      });
+
+      if (res.ok) await fetchProducts();
+    }
+
+    function getWhatsAppLink(product) {
+      let msg = `¡Hola! Me interesa pedir el producto: ${product.name}`;
+      if (product.price) msg += ` ($${product.price})`;
+      msg += `. ¿Está disponible?`;
+      return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function renderProducts() {
+      if (!products.length) {
+        productsGrid.innerHTML = '<div class="empty-msg">Aún no hay productos disponibles.</div>';
+        return;
+      }
+      const logged = isAdmin();
+      productsGrid.innerHTML = products.map(p => `
+        <div class="product-card">
+          <img src="${p.image}" alt="${p.name}">
+          <div class="product-info">
+            <div class="product-title">${p.name}</div>
+            ${p.price ? `<div class="product-price">$${p.price}</div>` : ''}
+            ${p.description ? `<div class="product-desc">${p.description}</div>` : ''}
+            <div class="card-actions">
+              <a class="btn btn-whatsapp" href="${getWhatsAppLink(p)}" target="_blank" rel="noopener noreferrer">Pedir por WhatsApp</a>
+              ${logged ? `<button class="btn btn-danger" onclick="deleteProduct('${p._id}')">Eliminar</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    updateView();
+    fetchProducts();
+  </script>
+</body>
+</html>
